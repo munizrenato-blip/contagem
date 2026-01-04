@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contagem de Jogadas Gashapon</title>
+
+  <style>
+    :root{
+      --red: #e11d2a;        /* vermelho base (bem próximo ao logo) */
+      --red-dark: #c91520;   /* variação para contraste */
+      --card: #ffffff;
+      --border: #e6e6e6;
+      --muted: rgba(255,255,255,.85);
+    }
+
+    body{
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      background: var(--red);
+      color: #111;
+    }
+
+    /* Topo com logo + título */
+    header{
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: linear-gradient(180deg, var(--red-dark), var(--red));
+      border-bottom: 1px solid rgba(255,255,255,.18);
+      padding: 12px 14px 10px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap: 12px;
+    }
+
+    .brand img{
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      border-radius: 12px;
+      background: rgba(255,255,255,.12);
+      padding: 6px;
+    }
+
+    .brandText{
+      display:flex;
+      flex-direction:column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    /* Fonte “parecida com o logo” (gordinha/impactante) */
+    .title{
+      color: #fff;
+      font-weight: 950;
+      font-size: 18px;
+      line-height: 1.1;
+      letter-spacing: .2px;
+      text-transform: none;
+      /* tenta fontes mais “bold/rounded”, cai no sistema se não existir */
+      font-family: "Arial Rounded MT Bold", "Trebuchet MS", "Arial Black", system-ui, sans-serif;
+      text-shadow: 0 1px 0 rgba(0,0,0,.12);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dateLine{
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .subbar{
+      margin-top: 10px;
+      display:flex;
+      align-items:center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle{
+      display:flex;
+      align-items:center;
+      gap: 8px;
+      user-select:none;
+      font-weight: 800;
+      color: #fff;
+    }
+    .toggle input{
+      width: 20px;
+      height: 20px;
+      accent-color: #111;
+    }
+
+    main{
+      padding: 12px 10px 30px;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .table{
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 1px 0 rgba(0,0,0,.03);
+    }
+
+    .row, .head{
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      align-items: center;
+    }
+
+    .head{
+      background: #f2f3f5;
+      font-weight: 900;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cell{
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .row:last-child .cell{ border-bottom: none; }
+
+    .machine{
+      font-variant-numeric: tabular-nums;
+      font-weight: 900;
+    }
+
+    .center{ display:flex; align-items:center; gap:10px; }
+
+    input[type="checkbox"].jogadas{
+      width: 22px;
+      height: 22px;
+      accent-color: #111;
+    }
+
+    input[type="number"]{
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid #d9d9d9;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+    input[type="number"]:disabled{
+      background: #f3f3f3;
+      color: #999;
+    }
+
+    /* Botões no final */
+    .bottomActions{
+      margin-top: 12px;
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    button{
+      border: 1px solid rgba(255,255,255,.25);
+      background: rgba(255,255,255,.14);
+      color: #fff;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      backdrop-filter: blur(6px);
+    }
+    button:hover{ background: rgba(255,255,255,.18); }
+
+    .hint{
+      margin-top: 10px;
+      font-size: 12px;
+      color: rgba(255,255,255,.9);
+      font-weight: 650;
+      padding: 0 4px;
+    }
+
+    @media (max-width: 420px){
+      .head{ font-size: 12px; }
+      .cell{ padding: 10px 10px; }
+      input[type="number"]{ font-size: 16px; } /* evita zoom no iPhone */
+      .brand img{ width: 52px; height: 52px; }
+      .title{ font-size: 17px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="brand">
+      <!-- IMPORTANTE: coloque o arquivo logo-sugoi.png na mesma pasta do HTML -->
+      <img src="logo-sugoi.png" alt="Sugoi City" />
+      <div class="brandText">
+        <div class="title">Contagem de Jogadas Gashapon</div>
+        <div class="dateLine" id="today"></div>
+      </div>
+    </div>
+
+    <div class="subbar">
+      <span class="dateLine">✅ Marque “Jogadas” para habilitar “Qtd”. 💾 Salva automaticamente.</span>
+
+      <label class="toggle" for="onlyChecked">
+        <input id="onlyChecked" type="checkbox" />
+        Só marcadas
+      </label>
+    </div>
+  </header>
+
+  <main>
+    <div class="table" id="table">
+      <div class="head">
+        <div class="cell">Máquina nº</div>
+        <div class="cell">Jogadas</div>
+        <div class="cell">Qtd</div>
+      </div>
+      <!-- linhas entram aqui -->
+    </div>
+
+    <!-- Botões no FINAL da lista -->
+    <div class="bottomActions">
+      <button id="exportBtn" type="button">Exportar Excel (CSV)</button>
+      <button id="resetBtn" type="button">Limpar</button>
+    </div>
+
+    <div class="hint">
+      Dica: o export cria um arquivo CSV que o Excel abre. Os dados ficam separados por data.
+    </div>
+  </main>
+
+  <script>
+    const TOTAL = 77;
+
+    // Data local e chave por dia
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    const dayKey = `${yyyy}-${mm}-${dd}`;
+    const STORAGE_KEY = `maquinas_${dayKey}`;
+    const FILTER_KEY = `filtro_somarcadas`;
+
+    // UI: Data
+    const ptBR = new Intl.DateTimeFormat("pt-BR", { dateStyle: "full" });
+    document.getElementById("today").textContent = ptBR.format(now);
+
+    let state = loadState();
+
+    function defaultState(){
+      const s = {};
+      for (let i = 1; i <= TOTAL; i++){
+        const id = String(i).padStart(2, "0");
+        s[id] = { checked: false, qty: "" };
+      }
+      return s;
+    }
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        for (const k in base){
+          if (parsed && parsed[k]) base[k] = {
+            checked: !!parsed[k].checked,
+            qty: (parsed[k].qty ?? "") + ""
+          };
+        }
+        return base;
+      }catch(e){
+        return defaultState();
+      }
+    }
+
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Filtro
+    const onlyCheckedEl = document.getElementById("onlyChecked");
+    onlyCheckedEl.checked = (localStorage.getItem(FILTER_KEY) === "1");
+
+    onlyCheckedEl.addEventListener("change", () => {
+      localStorage.setItem(FILTER_KEY, onlyCheckedEl.checked ? "1" : "0");
+      render();
+    });
+
+    // Render
+    const table = document.getElementById("table");
+
+    function makeRow(machineId){
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const c1 = document.createElement("div");
+      c1.className = "cell machine";
+      c1.textContent = machineId;
+
+      const c2 = document.createElement("div");
+      c2.className = "cell";
+      const wrap = document.createElement("div");
+      wrap.className = "center";
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "jogadas";
+      cb.checked = state[machineId].checked;
+
+      const label = document.createElement("span");
+      label.textContent = "Marcar";
+      label.style.fontSize = "13px";
+      label.style.color = "#333";
+
+      wrap.appendChild(cb);
+      wrap.appendChild(label);
+      c2.appendChild(wrap);
+
+      const c3 = document.createElement("div");
+      c3.className = "cell";
+      const qty = document.createElement("input");
+      qty.type = "number";
+      qty.inputMode = "numeric";
+      qty.min = "0";
+      qty.placeholder = "0";
+      qty.value = state[machineId].qty;
+      qty.disabled = !state[machineId].checked;
+
+      cb.addEventListener("change", () => {
+        state[machineId].checked = cb.checked;
+        qty.disabled = !cb.checked;
+
+        if (!cb.checked){
+          state[machineId].qty = "";
+          qty.value = "";
+        } else {
+          qty.focus();
+        }
+
+        saveState();
+        if (onlyCheckedEl.checked) render();
+      });
+
+      qty.addEventListener("input", () => {
+        state[machineId].qty = qty.value;
+        saveState();
+      });
+
+      c3.appendChild(qty);
+
+      row.appendChild(c1);
+      row.appendChild(c2);
+      row.appendChild(c3);
+
+      return row;
+    }
+
+    function render(){
+      Array.from(table.children).slice(1).forEach(n => n.remove());
+
+      for (let i = 1; i <= TOTAL; i++){
+        const id = String(i).padStart(2, "0");
+        if (onlyCheckedEl.checked && !state[id].checked) continue;
+        table.appendChild(makeRow(id));
+      }
+    }
+
+    render();
+
+    // Reset
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (!confirm("Tem certeza que deseja limpar as marcações e quantidades de hoje?")) return;
+      state = defaultState();
+      saveState();
+      render();
+    });
+
+    // Exportar CSV (Excel)
+    function csvEscape(value){
+      const s = (value ?? "").toString();
+      if (/[",\n;]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+      return s;
+    }
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const lines = [];
+      lines.push(["Data", "Máquina nº", "Jogadas", "Qtd"].join(";"));
+
+      for (let i = 1; i <= TOTAL; i++){
+        const id = String(i).padStart(2, "0");
+        const item = state[id];
+
+        if (onlyCheckedEl.checked && !item.checked) continue;
+
+        const jogadas = item.checked ? "Sim" : "Não";
+        const qtd = item.checked ? (item.qty || "0") : "";
+
+        lines.push([
+          csvEscape(dayKey),
+          csvEscape(id),
+          csvEscape(jogadas),
+          csvEscape(qtd)
+        ].join(";"));
+      }
+
+      const csvContent = "\uFEFF" + lines.join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `contagem_gashapon_${dayKey}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
